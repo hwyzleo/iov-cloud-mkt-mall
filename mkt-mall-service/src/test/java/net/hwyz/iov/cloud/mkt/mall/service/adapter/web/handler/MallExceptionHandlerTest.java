@@ -21,15 +21,18 @@ class MallExceptionHandlerTest {
     private final MallExceptionHandler handler = new MallExceptionHandler();
 
     @Test
-    @DisplayName("错误码映射 401/404/409/503/400")
+    @DisplayName("错误码映射 401/404/409/503/400（含 CR-002 新增 106011～106013）")
     void 映射() {
         assertStatus(MallErrorCode.MALL_UNAUTHENTICATED, HttpStatus.UNAUTHORIZED);
         assertStatus(MallErrorCode.MALL_CONTENT_NOT_FOUND, HttpStatus.NOT_FOUND);
         assertStatus(MallErrorCode.MALL_CART_ITEM_NOT_FOUND, HttpStatus.NOT_FOUND);
         assertStatus(MallErrorCode.MALL_ORDER_NOT_FOUND, HttpStatus.NOT_FOUND);
+        assertStatus(MallErrorCode.MALL_CATEGORY_NOT_FOUND, HttpStatus.NOT_FOUND);
+        assertStatus(MallErrorCode.MALL_ADDRESS_NOT_FOUND, HttpStatus.NOT_FOUND);
         assertStatus(MallErrorCode.MALL_PRODUCT_OFF_SALE, HttpStatus.CONFLICT);
         assertStatus(MallErrorCode.MALL_ORDER_STATE_CONFLICT, HttpStatus.CONFLICT);
         assertStatus(MallErrorCode.MALL_VERSION_CONFLICT, HttpStatus.CONFLICT);
+        assertStatus(MallErrorCode.MALL_ADDRESS_CONFLICT, HttpStatus.CONFLICT);
         assertStatus(MallErrorCode.MALL_ORDER_NO_GENERATION_FAILED, HttpStatus.SERVICE_UNAVAILABLE);
         assertStatus(MallErrorCode.MALL_TEMPORARILY_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE);
         assertStatus(MallErrorCode.MALL_INVALID_ARGUMENT, HttpStatus.BAD_REQUEST);

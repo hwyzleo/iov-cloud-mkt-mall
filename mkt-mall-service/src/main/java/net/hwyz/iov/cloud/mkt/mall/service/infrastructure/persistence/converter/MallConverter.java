@@ -7,26 +7,34 @@ import net.hwyz.iov.cloud.mkt.mall.service.common.enums.OperationResult;
 import net.hwyz.iov.cloud.mkt.mall.service.common.enums.OrderAction;
 import net.hwyz.iov.cloud.mkt.mall.service.common.enums.OrderStatus;
 import net.hwyz.iov.cloud.mkt.mall.service.common.enums.ProductStatus;
+import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallAddress;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallBanner;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallCartItem;
+import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallCategory;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallChannel;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrder;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrderItem;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrderOperation;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallProduct;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallProductDetail;
+import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallProductCategory;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallProductImage;
+import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallRecommendSlot;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallTopic;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallTopicItem;
+import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallAddressPo;
 import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallBannerPo;
 import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallCartItemPo;
+import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallCategoryPo;
 import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallChannelPo;
 import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallOrderItemPo;
 import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallOrderOperationPo;
 import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallOrderPo;
 import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallProductDetailPo;
+import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallProductCategoryPo;
 import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallProductImagePo;
 import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallProductPo;
+import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallRecommendSlotPo;
 import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallTopicItemPo;
 import net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po.MallTopicPo;
 
@@ -310,6 +318,10 @@ public final class MallConverter {
         po.setUserId(domain.getUserId());
         po.setTotalAmount(domain.getTotalAmount());
         po.setStatus(domain.getStatus() == null ? null : domain.getStatus().name());
+        po.setReceiverName(domain.getReceiverName());
+        po.setReceiverPhone(domain.getReceiverPhone());
+        po.setReceiverAddress(domain.getReceiverAddress());
+        po.setAddressSourceId(domain.getAddressSourceId());
         po.setPaidAt(domain.getPaidAt());
         po.setFinishedAt(domain.getFinishedAt());
         po.setCancelledAt(domain.getCancelledAt());
@@ -328,6 +340,10 @@ public final class MallConverter {
                 .userId(po.getUserId())
                 .totalAmount(po.getTotalAmount())
                 .status(po.getStatus() == null ? null : OrderStatus.valueOf(po.getStatus()))
+                .receiverName(po.getReceiverName())
+                .receiverPhone(po.getReceiverPhone())
+                .receiverAddress(po.getReceiverAddress())
+                .addressSourceId(po.getAddressSourceId())
                 .paidAt(po.getPaidAt())
                 .finishedAt(po.getFinishedAt())
                 .cancelledAt(po.getCancelledAt())
@@ -387,6 +403,132 @@ public final class MallConverter {
                 .operatedAt(po.getOperatedAt())
                 .result(po.getResult() == null ? null : OperationResult.valueOf(po.getResult()))
                 .detail(po.getDetail())
+                .build();
+    }
+
+    public static MallCategoryPo fromDomain(MallCategory domain) {
+        MallCategoryPo po = new MallCategoryPo();
+        po.setId(domain.getId());
+        po.setCategoryId(domain.getCategoryId());
+        po.setCategoryCode(domain.getCategoryCode());
+        po.setName(domain.getName());
+        po.setParentId(domain.getParentId());
+        po.setLevel(domain.getLevel());
+        po.setSortNo(domain.getSortNo());
+        po.setStatus(domain.getStatus() == null ? null : domain.getStatus().name());
+        po.setCreateBy(domain.getCreateBy());
+        po.setCreateTime(domain.getCreateTime());
+        po.setModifyBy(domain.getModifyBy());
+        po.setModifyTime(domain.getModifyTime());
+        return po;
+    }
+
+    public static MallCategory toDomain(MallCategoryPo po) {
+        return MallCategory.builder()
+                .id(po.getId())
+                .categoryId(po.getCategoryId())
+                .categoryCode(po.getCategoryCode())
+                .name(po.getName())
+                .parentId(po.getParentId() == null ? MallCategory.ROOT_PARENT_ID : po.getParentId())
+                .level(po.getLevel() == null ? MallCategory.LEVEL_ONE : po.getLevel())
+                .sortNo(po.getSortNo() == null ? 0 : po.getSortNo())
+                .status(po.getStatus() == null ? null : ContentStatus.valueOf(po.getStatus()))
+                .createBy(po.getCreateBy())
+                .createTime(po.getCreateTime())
+                .modifyBy(po.getModifyBy())
+                .modifyTime(po.getModifyTime())
+                .build();
+    }
+
+    public static MallProductCategoryPo fromDomain(MallProductCategory domain) {
+        MallProductCategoryPo po = new MallProductCategoryPo();
+        po.setId(domain.getId());
+        po.setProductId(domain.getProductId());
+        po.setCategoryId(domain.getCategoryId());
+        po.setCreateBy(domain.getCreateBy());
+        po.setCreateTime(domain.getCreateTime());
+        po.setModifyBy(domain.getModifyBy());
+        po.setModifyTime(domain.getModifyTime());
+        return po;
+    }
+
+    public static MallProductCategory toDomain(MallProductCategoryPo po) {
+        return MallProductCategory.builder()
+                .id(po.getId())
+                .productId(po.getProductId())
+                .categoryId(po.getCategoryId())
+                .createBy(po.getCreateBy())
+                .createTime(po.getCreateTime())
+                .modifyBy(po.getModifyBy())
+                .modifyTime(po.getModifyTime())
+                .build();
+    }
+
+    public static MallRecommendSlotPo fromDomain(MallRecommendSlot domain) {
+        MallRecommendSlotPo po = new MallRecommendSlotPo();
+        po.setId(domain.getId());
+        po.setSlotId(domain.getSlotId());
+        po.setProductId(domain.getProductId());
+        po.setSortNo(domain.getSortNo());
+        po.setStatus(domain.getStatus() == null ? null : domain.getStatus().name());
+        po.setCreateBy(domain.getCreateBy());
+        po.setCreateTime(domain.getCreateTime());
+        po.setModifyBy(domain.getModifyBy());
+        po.setModifyTime(domain.getModifyTime());
+        return po;
+    }
+
+    public static MallRecommendSlot toDomain(MallRecommendSlotPo po) {
+        return MallRecommendSlot.builder()
+                .id(po.getId())
+                .slotId(po.getSlotId())
+                .productId(po.getProductId())
+                .sortNo(po.getSortNo() == null ? 0 : po.getSortNo())
+                .status(po.getStatus() == null ? null : ContentStatus.valueOf(po.getStatus()))
+                .createBy(po.getCreateBy())
+                .createTime(po.getCreateTime())
+                .modifyBy(po.getModifyBy())
+                .modifyTime(po.getModifyTime())
+                .build();
+    }
+
+    public static MallAddressPo fromDomain(MallAddress domain) {
+        MallAddressPo po = new MallAddressPo();
+        po.setId(domain.getId());
+        po.setAddressId(domain.getAddressId());
+        po.setUserId(domain.getUserId());
+        po.setReceiverName(domain.getReceiverName());
+        po.setPhone(domain.getPhone());
+        po.setProvince(domain.getProvince());
+        po.setCity(domain.getCity());
+        po.setDistrict(domain.getDistrict());
+        po.setDetailAddress(domain.getDetailAddress());
+        po.setTag(domain.getTag());
+        po.setIsDefault(domain.defaultAddress() ? 1 : 0);
+        po.setCreateBy(domain.getCreateBy());
+        po.setCreateTime(domain.getCreateTime());
+        po.setModifyBy(domain.getModifyBy());
+        po.setModifyTime(domain.getModifyTime());
+        return po;
+    }
+
+    public static MallAddress toDomain(MallAddressPo po) {
+        return MallAddress.builder()
+                .id(po.getId())
+                .addressId(po.getAddressId())
+                .userId(po.getUserId())
+                .receiverName(po.getReceiverName())
+                .phone(po.getPhone())
+                .province(po.getProvince())
+                .city(po.getCity())
+                .district(po.getDistrict())
+                .detailAddress(po.getDetailAddress())
+                .tag(po.getTag())
+                .isDefault(po.getIsDefault() != null && po.getIsDefault() == 1)
+                .createBy(po.getCreateBy())
+                .createTime(po.getCreateTime())
+                .modifyBy(po.getModifyBy())
+                .modifyTime(po.getModifyTime())
                 .build();
     }
 }

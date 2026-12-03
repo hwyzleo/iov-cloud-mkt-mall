@@ -18,7 +18,9 @@ import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrder;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrderItem;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrderOperation;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrderSearchCriteria;
+import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallAddress;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallPage;
+import net.hwyz.iov.cloud.mkt.mall.service.domain.repository.MallAddressRepository;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.repository.MallOrderOperationRepository;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.repository.MallOrderRepository;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.service.MallOrderNumberGenerator;
@@ -48,6 +50,7 @@ public class MallOrderAppService {
 
     private final MallOrderRepository orderRepository;
     private final MallOrderOperationRepository operationRepository;
+    private final MallAddressRepository addressRepository;
     private final MallOrderNumberGenerator orderNumberGenerator;
     private final MallOrderTxService orderTxService;
     private final MallProperties properties;
@@ -63,6 +66,7 @@ public class MallOrderAppService {
     public MallOrderView create(String accountId, MallCreateOrderCmd cmd) {
         String userId = MallGuard.requireAccountId(accountId);
         Set<String> itemIds = MallGuard.requireDistinctIds(cmd.getItemIds(), "购物车条目", 100);
+        MallAddress address = resolveAddress(userId, cmd.getAddressId());
         Instant now = Instant.now(mallClock);
         for (int attempt = 1; attempt <= ORDER_NO_MAX_ATTEMPTS; attempt++) {
             String orderNo = orderNumberGenerator.generate(now);
@@ -70,7 +74,7 @@ public class MallOrderAppService {
                 continue;
             }
             try {
-                MallOrder order = orderTxService.create(userId, orderNo, itemIds, userId, now);
+                MallOrder order = orderTxService.create(userId, orderNo, itemIds, userId, now, address);
                 return MallViewAssembler.toOrderView(order, order.getItems());
             } catch (DuplicateKeyException exception) {
                 log.warn("订单号冲突，重试生成: attempt={}, orderNo={}", attempt, orderNo);
@@ -253,6 +257,23 @@ public class MallOrderAppService {
                 id, order.getStatus(), target, userId);
         return MallViewAssembler.toOrderView(
                 order.transitionTo(target, userId, now), orderRepository.findItems(id));
+    }
+
+    /**
+     * 解析并校验下单收货地址（可缺失；携带时必须归属当前用户）
+     *
+     * @param userId    CIAM 账号标识
+     * @param addressId 地址标识（可选）
+     * @return 地址；未携带返回 null
+     */
+    private MallAddress resolveAddress(String userId, String addressId) {
+        String id = MallGuard.optionalText(addressId, "地址标识", 64);
+        if (id == null) {
+            return null;
+        }
+        return addressRepository.findByIdAndUser(id, userId)
+                .orElseThrow(() -> new MallException(MallErrorCode.MALL_ADDRESS_NOT_FOUND,
+                        "地址不存在: " + id));
     }
 
     private OrderAction actionOf(OrderStatus target) {

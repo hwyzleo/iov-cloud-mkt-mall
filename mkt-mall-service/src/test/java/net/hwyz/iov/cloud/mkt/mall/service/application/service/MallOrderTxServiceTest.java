@@ -73,7 +73,7 @@ class MallOrderTxServiceTest {
                 product("mp_2", 50L, ProductStatus.ON_SALE)));
 
         MallOrder order = orderTxService.create("u1", "MO20261203100000123456",
-                List.of("mci_1", "mci_2"), "u1", NOW);
+                List.of("mci_1", "mci_2"), "u1", NOW, null);
 
         assertEquals(OrderStatus.PENDING_PAYMENT, order.getStatus());
         assertEquals(250L, order.getTotalAmount());
@@ -92,7 +92,7 @@ class MallOrderTxServiceTest {
         when(cartRepository.findByIdsAndUser("u1", List.of("mci_1")))
                 .thenReturn(List.of());
         MallException exception = assertThrows(MallException.class,
-                () -> orderTxService.create("u1", "MO1", List.of("mci_1"), "u1", NOW));
+                () -> orderTxService.create("u1", "MO1", List.of("mci_1"), "u1", NOW, null));
         assertEquals(MallErrorCode.MALL_CART_ITEM_NOT_FOUND.getCode(),
                 exception.getErrorCode().getCode());
         verify(orderRepository, never()).insert(any(MallOrder.class));
@@ -107,7 +107,7 @@ class MallOrderTxServiceTest {
                 product("mp_1", 100L, ProductStatus.OFF_SALE)));
 
         MallException exception = assertThrows(MallException.class,
-                () -> orderTxService.create("u1", "MO1", List.of("mci_1"), "u1", NOW));
+                () -> orderTxService.create("u1", "MO1", List.of("mci_1"), "u1", NOW, null));
         assertEquals(MallErrorCode.MALL_PRODUCT_OFF_SALE.getCode(),
                 exception.getErrorCode().getCode());
         verify(orderRepository, never()).insert(any(MallOrder.class));
@@ -122,7 +122,7 @@ class MallOrderTxServiceTest {
         when(productRepository.findByIds(any())).thenReturn(List.of(
                 product("mp_1", 199L, ProductStatus.ON_SALE)));
 
-        MallOrder order = orderTxService.create("u1", "MO1", List.of("mci_1"), "u1", NOW);
+        MallOrder order = orderTxService.create("u1", "MO1", List.of("mci_1"), "u1", NOW, null);
         ArgumentCaptor<List<MallOrderItem>> captor = ArgumentCaptor.forClass(List.class);
         verify(orderRepository).insertItems(captor.capture(), anyString(), any());
         assertEquals("商品mp_1", captor.getValue().get(0).getTitle());

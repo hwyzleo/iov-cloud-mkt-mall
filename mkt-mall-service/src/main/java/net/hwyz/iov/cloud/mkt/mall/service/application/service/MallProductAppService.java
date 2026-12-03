@@ -8,6 +8,7 @@ import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallProductCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallPageView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallProductSummaryView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallProductView;
+import net.hwyz.iov.cloud.mkt.mall.service.common.enums.MallProductSort;
 import net.hwyz.iov.cloud.mkt.mall.service.common.enums.ProductStatus;
 import net.hwyz.iov.cloud.mkt.mall.service.common.exception.MallErrorCode;
 import net.hwyz.iov.cloud.mkt.mall.service.common.exception.MallException;
@@ -46,6 +47,7 @@ public class MallProductAppService {
     private static final String CONTENT_TYPE = "text/html; charset=utf-8";
 
     private final MallProductRepository productRepository;
+    private final MallCategoryAppService categoryAppService;
     private final MallMediaValidator mediaValidator;
     private final MallHtmlSanitizer htmlSanitizer;
     private final MallProperties properties;
@@ -70,6 +72,32 @@ public class MallProductAppService {
                 .size(normalized[1])
                 .build();
         MallPage<MallProduct> result = productRepository.search(criteria);
+        attachImages(result.getItems());
+        return MallPageView.of(result.getItems(), result.getTotal(), result.getPage(), result.getSize(),
+                MallViewAssembler::toProductSummaryView);
+    }
+
+    /**
+     * 手机端商品列表（仅 ON_SALE，物理分页）
+     * <p>
+     * MKT-MALL-DSN-CR-002 §2：categoryCode 指向一级类目时包含其已启用子类目；
+     * sort 支持默认 sort_no / price_asc / price_desc；空结果返回明确空列表。
+     *
+     * @param categoryCode 类目编码（可选）
+     * @param keyword      标题/摘要关键字（可选）
+     * @param sort         排序方式（可选）
+     * @param page         页码（从 0 开始）
+     * @param size         页大小
+     * @return 商品摘要分页
+     */
+    public MallPageView<MallProductSummaryView> mobileSearch(String categoryCode, String keyword, String sort,
+                                                             Integer page, Integer size) {
+        int[] normalized = MallGuard.requirePage(page, size,
+                properties.getPageSizeDefault(), properties.getPageSizeMax());
+        List<String> categoryIds = categoryAppService.resolveMobileCategoryIds(categoryCode);
+        MallPage<MallProduct> result = productRepository.searchOnSale(categoryIds,
+                MallGuard.optionalText(keyword, "关键字", 128), parseSort(sort),
+                normalized[0], normalized[1]);
         attachImages(result.getItems());
         return MallPageView.of(result.getItems(), result.getTotal(), result.getPage(), result.getSize(),
                 MallViewAssembler::toProductSummaryView);
@@ -248,6 +276,19 @@ public class MallProductAppService {
             throw new MallException(MallErrorCode.MALL_INVALID_ARGUMENT,
                     "商品状态仅允许 ON_SALE / OFF_SALE");
         }
+    }
+
+    private MallProductSort parseSort(String sort) {
+        if (sort == null || sort.trim().isEmpty()) {
+            return MallProductSort.SORT_NO;
+        }
+        return switch (sort.trim().toLowerCase(Locale.ROOT)) {
+            case "sort_no", "default" -> MallProductSort.SORT_NO;
+            case "price_asc" -> MallProductSort.PRICE_ASC;
+            case "price_desc" -> MallProductSort.PRICE_DESC;
+            default -> throw new MallException(MallErrorCode.MALL_INVALID_ARGUMENT,
+                    "排序仅允许 sort_no / price_asc / price_desc");
+        };
     }
 
     private void attachImages(List<MallProduct> products) {

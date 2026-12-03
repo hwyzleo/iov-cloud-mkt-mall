@@ -64,4 +64,25 @@ public final class MallIdGenerator {
     public static String operationId() {
         return "mop_" + IdUtil.nanoId(RANDOM_LENGTH);
     }
+
+    /**
+     * 类目标识（mc_）
+     */
+    public static String categoryId() {
+        return "mc_" + IdUtil.nanoId(RANDOM_LENGTH);
+    }
+
+    /**
+     * 推荐位标识（ms_）
+     */
+    public static String recommendSlotId() {
+        return "ms_" + IdUtil.nanoId(RANDOM_LENGTH);
+    }
+
+    /**
+     * 收货地址标识（ma_）
+     */
+    public static String addressId() {
+        return "ma_" + IdUtil.nanoId(RANDOM_LENGTH);
+    }
 }

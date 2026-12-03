@@ -2,8 +2,12 @@ package net.hwyz.iov.cloud.mkt.mall.service.application.service;
 
 import lombok.RequiredArgsConstructor;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallBannerView;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallCategoryView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallChannelView;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallPageView;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallProductSummaryView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallProductView;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallRecommendSlotView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallTopicDetailView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallTopicView;
 import org.springframework.stereotype.Service;
@@ -25,6 +29,43 @@ public class MallMobileQueryAppService {
     private final MallBannerAppService bannerAppService;
     private final MallTopicAppService topicAppService;
     private final MallProductAppService productAppService;
+    private final MallCategoryAppService categoryAppService;
+    private final MallRecommendSlotAppService recommendSlotAppService;
+
+    /**
+     * 已启用类目树（停用类目及其子类目不返回）
+     *
+     * @return 类目树
+     */
+    public List<MallCategoryView> categories() {
+        return categoryAppService.mobileTree();
+    }
+
+    /**
+     * 在售商品列表（物理分页）
+     *
+     * @param categoryCode 类目编码（可选）
+     * @param keyword      标题/摘要关键字（可选）
+     * @param sort         排序方式（可选）
+     * @param page         页码（从 0 开始）
+     * @param size         页大小
+     * @return 商品摘要分页
+     */
+    public MallPageView<MallProductSummaryView> products(String categoryCode, String keyword, String sort,
+                                                         Integer page, Integer size) {
+        return productAppService.mobileSearch(categoryCode, keyword, sort, page, size);
+    }
+
+    /**
+     * 推荐位商品（仅启用且商品在售）
+     *
+     * @param page 页码（从 0 开始）
+     * @param size 页大小
+     * @return 推荐位分页
+     */
+    public MallPageView<MallRecommendSlotView> recommendProducts(Integer page, Integer size) {
+        return recommendSlotAppService.mobileList(page, size);
+    }
 
     /**
      * 已启用频道

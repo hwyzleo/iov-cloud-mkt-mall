@@ -35,6 +35,14 @@ public class MallOrder {
 
     private OrderStatus status;
 
+    private String receiverName;
+
+    private String receiverPhone;
+
+    private String receiverAddress;
+
+    private String addressSourceId;
+
     private Instant paidAt;
 
     private Instant finishedAt;

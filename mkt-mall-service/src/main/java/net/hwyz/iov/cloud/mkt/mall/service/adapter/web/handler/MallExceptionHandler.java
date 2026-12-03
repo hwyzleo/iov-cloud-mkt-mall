@@ -22,7 +22,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
  * 商城子域异常处理器。
  * <p>
  * MKT-MALL-DSN-CR-001 §6：参数错误 400、内容/条目/订单不存在 404、未登录 401、
- * 状态或版本冲突 409、服务暂不可用 503；响应体仍是平台统一错误包装（含 traceId），
+ * 状态或版本冲突 409、服务暂不可用 503；MKT-MALL-DSN-CR-002 §6 新增
+ * 106011/106012 → 404、106013 → 409；响应体仍是平台统一错误包装（含 traceId），
  * 不返回部分订单或敏感内容。
  *
  * @author hwyz_leo
@@ -111,12 +112,15 @@ public class MallExceptionHandler {
         }
         if (MallErrorCode.MALL_CONTENT_NOT_FOUND.getCode().equals(code)
                 || MallErrorCode.MALL_CART_ITEM_NOT_FOUND.getCode().equals(code)
-                || MallErrorCode.MALL_ORDER_NOT_FOUND.getCode().equals(code)) {
+                || MallErrorCode.MALL_ORDER_NOT_FOUND.getCode().equals(code)
+                || MallErrorCode.MALL_CATEGORY_NOT_FOUND.getCode().equals(code)
+                || MallErrorCode.MALL_ADDRESS_NOT_FOUND.getCode().equals(code)) {
             return HttpStatus.NOT_FOUND;
         }
         if (MallErrorCode.MALL_PRODUCT_OFF_SALE.getCode().equals(code)
                 || MallErrorCode.MALL_ORDER_STATE_CONFLICT.getCode().equals(code)
-                || MallErrorCode.MALL_VERSION_CONFLICT.getCode().equals(code)) {
+                || MallErrorCode.MALL_VERSION_CONFLICT.getCode().equals(code)
+                || MallErrorCode.MALL_ADDRESS_CONFLICT.getCode().equals(code)) {
             return HttpStatus.CONFLICT;
         }
         if (MallErrorCode.MALL_ORDER_NO_GENERATION_FAILED.getCode().equals(code)

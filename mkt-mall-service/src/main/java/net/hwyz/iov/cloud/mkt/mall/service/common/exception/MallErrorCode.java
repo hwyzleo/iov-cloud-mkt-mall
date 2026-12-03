@@ -8,6 +8,7 @@ import net.hwyz.iov.cloud.framework.common.exception.ErrorCode;
  * MKT-MALL 商城子域错误码（MALL 106000 错误码段）。
  * <p>
  * MKT-MALL-DSN-CR-001：数字码 106001～106010 与语义一一对应；
+ * MKT-MALL-DSN-CR-002：新增 106011 类目不可见、106012 地址不存在、106013 地址状态冲突；
  * 认证/授权失败复用平台统一认证错误码，不在本枚举占号。
  *
  * @author hwyz_leo
@@ -64,7 +65,22 @@ public enum MallErrorCode implements ErrorCode {
     /**
      * 数据源或外部素材服务暂不可用，不返回部分数据
      */
-    MALL_TEMPORARILY_UNAVAILABLE("106010", "商城服务暂不可用");
+    MALL_TEMPORARILY_UNAVAILABLE("106010", "商城服务暂不可用"),
+
+    /**
+     * 类目不存在、停用或下架不可见
+     */
+    MALL_CATEGORY_NOT_FOUND("106011", "类目不存在或不可见"),
+
+    /**
+     * 地址不存在或不属于当前用户（越权统一 404，不泄露他人地址）
+     */
+    MALL_ADDRESS_NOT_FOUND("106012", "收货地址不存在"),
+
+    /**
+     * 删除默认地址重设冲突、设默认目标状态非法等并发/状态冲突
+     */
+    MALL_ADDRESS_CONFLICT("106013", "收货地址状态冲突");
 
     private final String code;
     private final String message;

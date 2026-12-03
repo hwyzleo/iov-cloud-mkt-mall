@@ -1,17 +1,26 @@
 package net.hwyz.iov.cloud.mkt.mall.service.adapter.web.assembler;
 
+import net.hwyz.iov.cloud.mkt.mall.service.adapter.web.vo.request.MallAddressRequest;
 import net.hwyz.iov.cloud.mkt.mall.service.adapter.web.vo.request.MallBannerRequest;
+import net.hwyz.iov.cloud.mkt.mall.service.adapter.web.vo.request.MallCategoryRequest;
 import net.hwyz.iov.cloud.mkt.mall.service.adapter.web.vo.request.MallChannelCreateRequest;
 import net.hwyz.iov.cloud.mkt.mall.service.adapter.web.vo.request.MallChannelUpdateRequest;
 import net.hwyz.iov.cloud.mkt.mall.service.adapter.web.vo.request.MallImageRequest;
+import net.hwyz.iov.cloud.mkt.mall.service.adapter.web.vo.request.MallProductCategoryRequest;
 import net.hwyz.iov.cloud.mkt.mall.service.adapter.web.vo.request.MallProductRequest;
+import net.hwyz.iov.cloud.mkt.mall.service.adapter.web.vo.request.MallRecommendSlotRequest;
 import net.hwyz.iov.cloud.mkt.mall.service.adapter.web.vo.request.MallTargetRequest;
 import net.hwyz.iov.cloud.mkt.mall.service.adapter.web.vo.request.MallTopicItemRequest;
 import net.hwyz.iov.cloud.mkt.mall.service.adapter.web.vo.request.MallTopicRequest;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallAddressCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallBannerCmd;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallCategoryCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallChannelCmd;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallContentStatusCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallImageCommand;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallProductCategoryCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallProductCmd;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallRecommendSlotCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallTargetCommand;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallTopicCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallTopicItemCmd;
@@ -46,6 +55,62 @@ public final class MallWebAssembler {
                 .name(request.getName())
                 .sortNo(request.getSortNo())
                 .status(request.getStatus())
+                .operator(operator)
+                .build();
+    }
+
+    public static MallCategoryCmd toCmd(String categoryId, MallCategoryRequest request, String operator) {
+        return MallCategoryCmd.builder()
+                .categoryId(categoryId)
+                .categoryCode(request.getCategoryCode())
+                .name(request.getName())
+                .parentId(request.getParentId())
+                .sortNo(request.getSortNo())
+                .status(request.getStatus())
+                .operator(operator)
+                .build();
+    }
+
+    public static MallRecommendSlotCmd toCmd(String slotId, MallRecommendSlotRequest request, String operator) {
+        return MallRecommendSlotCmd.builder()
+                .slotId(slotId)
+                .productId(request.getProductId())
+                .sortNo(request.getSortNo())
+                .status(request.getStatus())
+                .operator(operator)
+                .build();
+    }
+
+    public static MallAddressCmd toCmd(String addressId, String userId, MallAddressRequest request,
+                                       String operator) {
+        return MallAddressCmd.builder()
+                .addressId(addressId)
+                .userId(userId)
+                .receiverName(request.getReceiverName())
+                .phone(request.getPhone())
+                .province(request.getProvince())
+                .city(request.getCity())
+                .district(request.getDistrict())
+                .detailAddress(request.getDetailAddress())
+                .tag(request.getTag())
+                .isDefault(request.getIsDefault())
+                .operator(operator)
+                .build();
+    }
+
+    public static MallProductCategoryCmd toCmd(String productId, MallProductCategoryRequest request,
+                                               String operator) {
+        return MallProductCategoryCmd.builder()
+                .productId(productId)
+                .categoryId(request.getCategoryId())
+                .operator(operator)
+                .build();
+    }
+
+    public static MallContentStatusCmd toCmd(String targetId, String status, String operator) {
+        return MallContentStatusCmd.builder()
+                .targetId(targetId)
+                .status(status)
                 .operator(operator)
                 .build();
     }

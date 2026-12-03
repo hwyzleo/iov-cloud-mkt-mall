@@ -9,6 +9,7 @@ import net.hwyz.iov.cloud.mkt.mall.service.common.exception.MallErrorCode;
 import net.hwyz.iov.cloud.mkt.mall.service.common.exception.MallException;
 import net.hwyz.iov.cloud.mkt.mall.service.common.util.MallIdGenerator;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallCartItem;
+import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallAddress;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrder;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrderItem;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrderOperation;
@@ -54,11 +55,12 @@ public class MallOrderTxService {
      * @param itemIds  勾选的购物车条目标识
      * @param operator 操作人
      * @param now      服务端时间
+     * @param address  收货地址（可选；下单时快照）
      * @return 已创建订单（含明细）
      */
     @Transactional(rollbackFor = Exception.class)
     public MallOrder create(String userId, String orderNo, Collection<String> itemIds,
-                            String operator, Instant now) {
+                            String operator, Instant now, MallAddress address) {
         List<MallCartItem> cartItems = cartRepository.findByIdsAndUser(userId, itemIds);
         if (cartItems.size() != itemIds.size()) {
             throw new MallException(MallErrorCode.MALL_CART_ITEM_NOT_FOUND,
@@ -97,6 +99,10 @@ public class MallOrderTxService {
                 .userId(userId)
                 .totalAmount(totalAmount)
                 .status(OrderStatus.PENDING_PAYMENT)
+                .receiverName(address == null ? null : address.getReceiverName())
+                .receiverPhone(address == null ? null : address.getPhone())
+                .receiverAddress(address == null ? null : address.fullAddress())
+                .addressSourceId(address == null ? null : address.getAddressId())
                 .createBy(operator)
                 .createTime(now)
                 .modifyBy(operator)

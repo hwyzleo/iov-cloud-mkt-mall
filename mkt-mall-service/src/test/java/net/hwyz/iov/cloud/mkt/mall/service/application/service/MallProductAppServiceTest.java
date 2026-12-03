@@ -56,6 +56,9 @@ class MallProductAppServiceTest {
     @Mock
     private MallProductRepository productRepository;
 
+    @Mock
+    private MallCategoryAppService categoryAppService;
+
     private MallProductAppService productAppService;
 
     @BeforeEach
@@ -65,8 +68,8 @@ class MallProductAppServiceTest {
                 Set.of(), Set.of(), 10L * 1024 * 1024);
         MallJsoupHtmlSanitizer sanitizer = new MallJsoupHtmlSanitizer(
                 new MallHtmlPolicy(1024 * 1024, 1024 * 1024), validator);
-        productAppService = new MallProductAppService(productRepository, validator, sanitizer,
-                properties, Clock.fixed(NOW, ZoneOffset.UTC));
+        productAppService = new MallProductAppService(productRepository, categoryAppService,
+                validator, sanitizer, properties, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test

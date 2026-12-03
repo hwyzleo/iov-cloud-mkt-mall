@@ -29,6 +29,17 @@ public class MallOrderView {
 
     private Long totalAmount;
 
+    private String receiverName;
+
+    /**
+     * 收货手机号（脱敏展示）
+     */
+    private String receiverPhone;
+
+    private String receiverAddress;
+
+    private String addressSourceId;
+
     private Instant createdAt;
 
     private Instant paidAt;

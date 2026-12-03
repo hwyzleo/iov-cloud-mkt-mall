@@ -1,26 +1,35 @@
 package net.hwyz.iov.cloud.mkt.mall.service.application.assembler;
 
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallAddressView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallBannerView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallCartItemView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallCartView;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallCategoryView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallChannelView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallImageView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallOrderItemView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallOrderView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallProductDetailView;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallProductCategoryView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallProductSummaryView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallProductView;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallRecommendSlotView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallTargetView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallTopicDetailView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallTopicItemView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallTopicView;
+import net.hwyz.iov.cloud.mkt.mall.service.common.util.MallPhoneMask;
+import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallAddress;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallBanner;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallCartItem;
+import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallCategory;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallChannel;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrder;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrderItem;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallProduct;
+import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallProductCategory;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallProductImage;
+import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallRecommendSlot;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallTopic;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallTopicItem;
 
@@ -36,6 +45,64 @@ import java.util.stream.Collectors;
 public final class MallViewAssembler {
 
     private MallViewAssembler() {
+    }
+
+    public static MallCategoryView toCategoryView(MallCategory category, List<MallCategoryView> children) {
+        return MallCategoryView.builder()
+                .categoryId(category.getCategoryId())
+                .categoryCode(category.getCategoryCode())
+                .name(category.getName())
+                .parentId(category.getParentId())
+                .level(category.getLevel())
+                .sortNo(category.getSortNo())
+                .status(category.getStatus() == null ? null : category.getStatus().name())
+                .createdAt(category.getCreateTime())
+                .updatedAt(category.getModifyTime())
+                .children(children == null ? List.of() : children)
+                .build();
+    }
+
+    public static MallRecommendSlotView toRecommendSlotView(MallRecommendSlot slot, MallProduct product) {
+        return MallRecommendSlotView.builder()
+                .slotId(slot.getSlotId())
+                .productId(slot.getProductId())
+                .sortNo(slot.getSortNo())
+                .status(slot.getStatus() == null ? null : slot.getStatus().name())
+                .product(product == null ? null : toProductSummaryView(product))
+                .createdAt(slot.getCreateTime())
+                .updatedAt(slot.getModifyTime())
+                .build();
+    }
+
+    public static MallAddressView toAddressView(MallAddress address) {
+        return MallAddressView.builder()
+                .addressId(address.getAddressId())
+                .receiverName(address.getReceiverName())
+                .phone(MallPhoneMask.mask(address.getPhone()))
+                .province(address.getProvince())
+                .city(address.getCity())
+                .district(address.getDistrict())
+                .detailAddress(address.getDetailAddress())
+                .tag(address.getTag())
+                .isDefault(address.defaultAddress())
+                .createdAt(address.getCreateTime())
+                .updatedAt(address.getModifyTime())
+                .build();
+    }
+
+    public static MallProductCategoryView toProductCategoryView(String productId, MallCategory category,
+                                                               MallCategory parent) {
+        String path = parent == null
+                ? category.getName()
+                : parent.getName() + " / " + category.getName();
+        return MallProductCategoryView.builder()
+                .productId(productId)
+                .categoryId(category.getCategoryId())
+                .categoryCode(category.getCategoryCode())
+                .categoryName(category.getName())
+                .level(category.getLevel())
+                .categoryPath(path)
+                .build();
     }
 
     public static MallChannelView toChannelView(MallChannel channel) {
@@ -201,6 +268,10 @@ public final class MallViewAssembler {
                 .userId(order.getUserId())
                 .status(order.getStatus() == null ? null : order.getStatus().name())
                 .totalAmount(order.getTotalAmount())
+                .receiverName(order.getReceiverName())
+                .receiverPhone(MallPhoneMask.mask(order.getReceiverPhone()))
+                .receiverAddress(order.getReceiverAddress())
+                .addressSourceId(order.getAddressSourceId())
                 .createdAt(order.getCreateTime())
                 .paidAt(order.getPaidAt())
                 .finishedAt(order.getFinishedAt())

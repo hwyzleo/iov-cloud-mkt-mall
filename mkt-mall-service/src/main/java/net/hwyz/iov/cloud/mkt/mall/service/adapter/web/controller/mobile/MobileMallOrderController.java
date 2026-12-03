@@ -41,6 +41,7 @@ public class MobileMallOrderController {
                 MallCreateOrderCmd.builder()
                         .userId(SecurityContextHolder.getUserId())
                         .itemIds(request.getItemIds())
+                        .addressId(request.getAddressId())
                         .build()));
     }
 

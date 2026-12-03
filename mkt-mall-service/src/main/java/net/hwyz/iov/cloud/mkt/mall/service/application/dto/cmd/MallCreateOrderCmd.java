@@ -21,4 +21,9 @@ public class MallCreateOrderCmd {
     private String userId;
 
     private List<String> itemIds;
+
+    /**
+     * 收货地址标识（可选；携带时校验归属并写入订单快照）
+     */
+    private String addressId;
 }

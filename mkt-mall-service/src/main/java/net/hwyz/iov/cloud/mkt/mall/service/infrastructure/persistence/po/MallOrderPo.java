@@ -40,6 +40,18 @@ public class MallOrderPo implements Serializable {
     @TableField("status")
     private String status;
 
+    @TableField("receiver_name")
+    private String receiverName;
+
+    @TableField("receiver_phone")
+    private String receiverPhone;
+
+    @TableField("receiver_address")
+    private String receiverAddress;
+
+    @TableField("address_source_id")
+    private String addressSourceId;
+
     @TableField(value = "paid_at", jdbcType = JdbcType.TIMESTAMP, typeHandler = UtcInstantTypeHandler.class)
     private Instant paidAt;
 

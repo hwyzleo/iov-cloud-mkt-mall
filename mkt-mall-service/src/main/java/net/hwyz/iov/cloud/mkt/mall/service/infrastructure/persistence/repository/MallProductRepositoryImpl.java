@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
+import net.hwyz.iov.cloud.mkt.mall.service.common.enums.MallProductSort;
 import net.hwyz.iov.cloud.mkt.mall.service.common.enums.ProductStatus;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallPage;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallProduct;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * 商城商品仓储实现。
@@ -90,6 +92,41 @@ public class MallProductRepositoryImpl implements MallProductRepository {
                 .total(result.getTotal())
                 .page(criteria.getPage())
                 .size(criteria.getSize())
+                .build();
+    }
+
+    @Override
+    public MallPage<MallProduct> searchOnSale(Collection<String> categoryIds, String keyword,
+                                              MallProductSort sort, int page, int size) {
+        if (categoryIds != null && categoryIds.isEmpty()) {
+            return MallPage.<MallProduct>builder()
+                    .items(List.of()).total(0).page(page).size(size).build();
+        }
+        QueryWrapper<MallProductPo> wrapper = new QueryWrapper<>();
+        wrapper.eq("status", ProductStatus.ON_SALE.name());
+        if (categoryIds != null) {
+            String placeholders = IntStream.range(0, categoryIds.size())
+                    .mapToObj(index -> "{" + index + "}")
+                    .collect(Collectors.joining(","));
+            wrapper.apply("product_id IN (SELECT product_id FROM mall_product_category"
+                            + " WHERE category_id IN (" + placeholders + "))",
+                    categoryIds.toArray());
+        }
+        if (StringUtils.hasText(keyword)) {
+            String value = keyword.trim();
+            wrapper.and(query -> query.like("title", value).or().like("summary", value));
+        }
+        switch (sort) {
+            case PRICE_ASC -> wrapper.orderByAsc("price").orderByAsc("product_id");
+            case PRICE_DESC -> wrapper.orderByDesc("price").orderByAsc("product_id");
+            default -> wrapper.orderByAsc("sort_no").orderByAsc("product_id");
+        }
+        Page<MallProductPo> result = productMapper.selectPage(new Page<>(page, size), wrapper);
+        return MallPage.<MallProduct>builder()
+                .items(result.getRecords().stream().map(MallConverter::toDomain).collect(Collectors.toList()))
+                .total(result.getTotal())
+                .page(page)
+                .size(size)
                 .build();
     }
 

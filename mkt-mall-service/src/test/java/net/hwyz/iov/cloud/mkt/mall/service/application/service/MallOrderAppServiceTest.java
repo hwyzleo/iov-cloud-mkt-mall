@@ -10,6 +10,7 @@ import net.hwyz.iov.cloud.mkt.mall.service.common.exception.MallException;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrder;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallOrderItem;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallPage;
+import net.hwyz.iov.cloud.mkt.mall.service.domain.repository.MallAddressRepository;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.repository.MallOrderOperationRepository;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.repository.MallOrderRepository;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.service.MallOrderNumberGenerator;
@@ -57,6 +58,9 @@ class MallOrderAppServiceTest {
     private MallOrderOperationRepository operationRepository;
 
     @Mock
+    private MallAddressRepository addressRepository;
+
+    @Mock
     private MallOrderNumberGenerator orderNumberGenerator;
 
     @Mock
@@ -67,7 +71,7 @@ class MallOrderAppServiceTest {
     @BeforeEach
     void setUp() {
         MallProperties properties = new MallProperties();
-        orderAppService = new MallOrderAppService(orderRepository, operationRepository,
+        orderAppService = new MallOrderAppService(orderRepository, operationRepository, addressRepository,
                 orderNumberGenerator, orderTxService, properties, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -76,7 +80,7 @@ class MallOrderAppServiceTest {
     void 下单() {
         when(orderNumberGenerator.generate(any())).thenReturn(ORDER_NO);
         when(orderRepository.existsByOrderNo(ORDER_NO)).thenReturn(false);
-        when(orderTxService.create(eq("u1"), eq(ORDER_NO), any(), eq("u1"), any()))
+        when(orderTxService.create(eq("u1"), eq(ORDER_NO), any(), eq("u1"), any(), any()))
                 .thenReturn(order(OrderStatus.PENDING_PAYMENT).toBuilder()
                         .items(List.of(orderItem())).build());
 
@@ -98,7 +102,7 @@ class MallOrderAppServiceTest {
                 MallCreateOrderCmd.builder().userId("u1").itemIds(List.of("mci_1")).build()));
         assertEquals(MallErrorCode.MALL_ORDER_NO_GENERATION_FAILED.getCode(),
                 exception.getErrorCode().getCode());
-        verify(orderTxService, never()).create(anyString(), anyString(), any(), anyString(), any());
+        verify(orderTxService, never()).create(anyString(), anyString(), any(), anyString(), any(), any());
     }
 
     @Test

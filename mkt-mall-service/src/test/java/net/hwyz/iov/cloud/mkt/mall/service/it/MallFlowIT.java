@@ -6,29 +6,41 @@ import net.hwyz.iov.cloud.edd.oss.api.service.ImageService;
 import net.hwyz.iov.cloud.framework.mysql.config.MyBatisMetaObjectHandler;
 import net.hwyz.iov.cloud.framework.mysql.config.MyBatisPlusConfig;
 import net.hwyz.iov.cloud.mkt.mall.service.MallApplication;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallAddressCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallBannerCmd;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallCategoryCmd;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallContentStatusCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallCartItemCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallChannelCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallCreateOrderCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallImageCommand;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallOrderStatusCmd;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallProductCategoryCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallProductCmd;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallRecommendSlotCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallTargetCommand;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallTopicCmd;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.cmd.MallTopicItemCmd;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallAddressView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallBannerView;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallCategoryView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallCartView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallChannelView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallOrderView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallPageView;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallProductSummaryView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallProductView;
+import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallRecommendSlotView;
 import net.hwyz.iov.cloud.mkt.mall.service.application.dto.result.MallTopicDetailView;
+import net.hwyz.iov.cloud.mkt.mall.service.application.service.MallAddressAppService;
 import net.hwyz.iov.cloud.mkt.mall.service.application.service.MallBannerAppService;
+import net.hwyz.iov.cloud.mkt.mall.service.application.service.MallCategoryAppService;
 import net.hwyz.iov.cloud.mkt.mall.service.application.service.MallCartAppService;
 import net.hwyz.iov.cloud.mkt.mall.service.application.service.MallChannelAppService;
 import net.hwyz.iov.cloud.mkt.mall.service.application.service.MallMobileQueryAppService;
 import net.hwyz.iov.cloud.mkt.mall.service.application.service.MallOrderAppService;
 import net.hwyz.iov.cloud.mkt.mall.service.application.service.MallProductAppService;
+import net.hwyz.iov.cloud.mkt.mall.service.application.service.MallRecommendSlotAppService;
 import net.hwyz.iov.cloud.mkt.mall.service.application.service.MallTopicAppService;
 import net.hwyz.iov.cloud.mkt.mall.service.common.enums.OrderStatus;
 import net.hwyz.iov.cloud.mkt.mall.service.common.enums.ProductStatus;
@@ -62,6 +74,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -135,6 +148,15 @@ class MallFlowIT {
     private MallMobileQueryAppService mobileQueryAppService;
 
     @Autowired
+    private MallCategoryAppService categoryAppService;
+
+    @Autowired
+    private MallRecommendSlotAppService recommendSlotAppService;
+
+    @Autowired
+    private MallAddressAppService addressAppService;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @MockBean
@@ -143,6 +165,10 @@ class MallFlowIT {
     @BeforeEach
     void cleanUp() {
         jdbcTemplate.update("DELETE FROM mall_order_operation");
+        jdbcTemplate.update("DELETE FROM mall_address");
+        jdbcTemplate.update("DELETE FROM mall_recommend_slot");
+        jdbcTemplate.update("DELETE FROM mall_product_category");
+        jdbcTemplate.update("DELETE FROM mall_category");
         jdbcTemplate.update("DELETE FROM mall_order_item");
         jdbcTemplate.update("DELETE FROM mall_order");
         jdbcTemplate.update("DELETE FROM mall_cart_item");
@@ -165,7 +191,8 @@ class MallFlowIT {
     void 迁移与预置() {
         String[] tables = {"mall_channel", "mall_banner", "mall_topic", "mall_topic_item",
                 "mall_product", "mall_product_image", "mall_product_detail", "mall_cart_item",
-                "mall_order", "mall_order_item", "mall_order_operation"};
+                "mall_order", "mall_order_item", "mall_order_operation",
+                "mall_category", "mall_product_category", "mall_recommend_slot", "mall_address"};
         for (String table : tables) {
             assertEquals(1, jdbcTemplate.queryForObject(
                     "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"
@@ -178,6 +205,14 @@ class MallFlowIT {
                 "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE()"
                         + " AND table_name = 'mall_order' AND index_name = 'uk_order_no' AND non_unique = 0",
                 Integer.class));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE()"
+                        + " AND table_name = 'mall_address' AND index_name = 'uk_address_user_default'"
+                        + " AND non_unique = 0", Integer.class));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE()"
+                        + " AND table_name = 'mall_product_category' AND index_name = 'uk_product_category_product'"
+                        + " AND non_unique = 0", Integer.class));
     }
 
     @Test
@@ -365,6 +400,233 @@ class MallFlowIT {
         assertEquals(5, orderNos.size());
         assertEquals(5, jdbcTemplate.queryForObject(
                 "SELECT COUNT(DISTINCT order_no) FROM mall_order", Integer.class));
+    }
+
+    @Test
+    @DisplayName("AT-007：类目树读取与停用过滤")
+    void 类目树与停用过滤() {
+        String rootId = categoryAppService.create(categoryCmd("APPAREL", "服饰", null)).getCategoryId();
+        String menId = categoryAppService.create(categoryCmd("APPAREL_MEN", "男装", rootId)).getCategoryId();
+        String womenId = categoryAppService.create(categoryCmd("APPAREL_WOMEN", "女装", rootId)).getCategoryId();
+
+        MallProductView men = createProduct("男装T恤", 100L, ProductStatus.ON_SALE);
+        MallProductView women = createProduct("女装连衣裙", 200L, ProductStatus.ON_SALE);
+        categoryAppService.assignProductCategory(men.getProductId(), productCategoryCmd(menId));
+        categoryAppService.assignProductCategory(women.getProductId(), productCategoryCmd(womenId));
+        assertEquals("服饰 / 女装", categoryAppService.productCategory(women.getProductId()).getCategoryPath());
+
+        categoryAppService.changeStatus(menId, MallContentStatusCmd.builder()
+                .status("DISABLED").operator(OPERATOR).build());
+
+        List<MallCategoryView> mobileTree = mobileQueryAppService.categories();
+        MallCategoryView root = mobileTree.stream()
+                .filter(view -> "APPAREL".equals(view.getCategoryCode()))
+                .findFirst().orElseThrow();
+        assertEquals(1, root.getChildren().size());
+        assertEquals("APPAREL_WOMEN", root.getChildren().get(0).getCategoryCode());
+
+        List<MallCategoryView> adminTree = categoryAppService.adminTree();
+        assertEquals(2, adminTree.get(0).getChildren().size(), "管理端类目树含停用类目");
+
+        MallPageView<MallProductSummaryView> page =
+                productAppService.mobileSearch("APPAREL", null, null, 0, 10);
+        assertEquals(1, page.getTotal(), "停用子类目下商品不可通过父类目浏览");
+        assertEquals(women.getProductId(), page.getItems().get(0).getProductId());
+
+        MallException hidden = assertThrows(MallException.class,
+                () -> productAppService.mobileSearch("APPAREL_MEN", null, null, 0, 10));
+        assertEquals(MallErrorCode.MALL_CATEGORY_NOT_FOUND.getCode(),
+                hidden.getErrorCode().getCode());
+    }
+
+    @Test
+    @DisplayName("AT-008：商品列表分页/排序/搜索与空态")
+    void 商品列表与搜索() {
+        String rootId = categoryAppService.create(categoryCmd("DIGITAL", "数码", null)).getCategoryId();
+        String phoneCategory = categoryAppService.create(categoryCmd("DIGITAL_PHONE", "手机", rootId))
+                .getCategoryId();
+
+        MallProductView cheap = createProduct("耳机", 50L, ProductStatus.ON_SALE);
+        MallProductView expensive = createProduct("手机", 500L, ProductStatus.ON_SALE);
+        MallProductView offSale = createProduct("下架播放器", 10L, ProductStatus.OFF_SALE);
+        categoryAppService.assignProductCategory(cheap.getProductId(), productCategoryCmd(phoneCategory));
+        categoryAppService.assignProductCategory(expensive.getProductId(), productCategoryCmd(phoneCategory));
+        categoryAppService.assignProductCategory(offSale.getProductId(), productCategoryCmd(phoneCategory));
+
+        MallPageView<MallProductSummaryView> asc =
+                productAppService.mobileSearch("DIGITAL", null, "price_asc", 0, 10);
+        assertEquals(2, asc.getTotal(), "仅返回在售商品");
+        assertEquals(cheap.getProductId(), asc.getItems().get(0).getProductId());
+        assertEquals(expensive.getProductId(), asc.getItems().get(1).getProductId());
+
+        MallPageView<MallProductSummaryView> desc =
+                productAppService.mobileSearch("DIGITAL", null, "price_desc", 0, 10);
+        assertEquals(expensive.getProductId(), desc.getItems().get(0).getProductId());
+
+        MallPageView<MallProductSummaryView> keyword =
+                productAppService.mobileSearch(null, "手机", null, 0, 10);
+        assertEquals(1, keyword.getTotal());
+        assertEquals(expensive.getProductId(), keyword.getItems().get(0).getProductId());
+
+        MallPageView<MallProductSummaryView> empty =
+                productAppService.mobileSearch(null, "不存在商品", null, 0, 10);
+        assertEquals(0, empty.getTotal());
+        assertTrue(empty.getItems().isEmpty(), "空态返回明确空列表");
+
+        MallPageView<MallProductSummaryView> firstPage =
+                productAppService.mobileSearch("DIGITAL", null, null, 0, 1);
+        assertEquals(2, firstPage.getTotal());
+        assertEquals(1, firstPage.getItems().size());
+        assertEquals(1, firstPage.getSize());
+
+        MallException invalidSort = assertThrows(MallException.class,
+                () -> productAppService.mobileSearch(null, null, "price", 0, 10));
+        assertEquals(MallErrorCode.MALL_INVALID_ARGUMENT.getCode(),
+                invalidSort.getErrorCode().getCode());
+    }
+
+    @Test
+    @DisplayName("AT-009：推荐位排序分页与下架过滤")
+    void 推荐位排序与过滤() {
+        MallProductView first = createProduct("推荐商品A", 100L, ProductStatus.ON_SALE);
+        MallProductView second = createProduct("推荐商品B", 200L, ProductStatus.ON_SALE);
+        MallProductView third = createProduct("推荐商品C", 300L, ProductStatus.ON_SALE);
+        MallRecommendSlotView slotA = recommendSlotAppService.create(slotCmd(first.getProductId(), 3));
+        MallRecommendSlotView slotB = recommendSlotAppService.create(slotCmd(second.getProductId(), 1));
+        MallRecommendSlotView slotC = recommendSlotAppService.create(slotCmd(third.getProductId(), 2));
+        recommendSlotAppService.changeStatus(slotA.getSlotId(), MallContentStatusCmd.builder()
+                .status("DISABLED").operator(OPERATOR).build());
+
+        MallPageView<MallRecommendSlotView> page = mobileQueryAppService.recommendProducts(0, 10);
+        assertEquals(2, page.getTotal(), "停用推荐位不返回");
+        assertEquals(slotB.getSlotId(), page.getItems().get(0).getSlotId());
+        assertEquals(slotC.getSlotId(), page.getItems().get(1).getSlotId());
+        assertEquals("推荐商品B", page.getItems().get(0).getProduct().getTitle());
+
+        productAppService.update(third.getProductId(),
+                productCmd("推荐商品C", 300L, ProductStatus.OFF_SALE, 0));
+        MallPageView<MallRecommendSlotView> afterOffSale =
+                mobileQueryAppService.recommendProducts(0, 10);
+        assertEquals(1, afterOffSale.getTotal(), "下架商品不返回");
+        assertEquals(slotB.getSlotId(), afterOffSale.getItems().get(0).getSlotId());
+
+        assertEquals(3, recommendSlotAppService.adminSearch(null, 0, 10).getTotal(),
+                "管理端推荐位不受商品上下架影响");
+    }
+
+    @Test
+    @DisplayName("AT-010：地址 CRUD、默认规则与越权")
+    void 地址管理() {
+        MallAddressView first = addressAppService.create("u1",
+                addressCmd("13800001234", "张三", true));
+        assertTrue(first.getIsDefault(), "首条地址自动设为默认");
+        assertEquals("138****1234", first.getPhone(), "手机号响应脱敏");
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM mall_address WHERE user_id = 'u1' AND phone = '13800001234'",
+                Integer.class), "手机号存储原文");
+
+        MallAddressView second = addressAppService.create("u1",
+                addressCmd("13900002222", "李四", false));
+        assertFalse(second.getIsDefault());
+        List<MallAddressView> list = addressAppService.list("u1");
+        assertEquals(2, list.size());
+        assertEquals(first.getAddressId(), list.get(0).getAddressId(), "默认地址在前");
+
+        MallAddressView updated = addressAppService.update("u1", second.getAddressId(),
+                addressCmd("13900002222", "李四改", false));
+        assertEquals("李四改", updated.getReceiverName());
+        assertFalse(updated.getIsDefault());
+
+        MallAddressView defaulted = addressAppService.setDefault("u1", second.getAddressId());
+        assertTrue(defaulted.getIsDefault());
+        assertEquals(second.getAddressId(), addressAppService.list("u1").get(0).getAddressId());
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM mall_address WHERE user_id = 'u1' AND is_default = 1",
+                Integer.class), "同一用户仅一条默认地址");
+
+        MallException hidden = assertThrows(MallException.class,
+                () -> addressAppService.update("u2", second.getAddressId(),
+                        addressCmd("13900002222", "李四", false)));
+        assertEquals(MallErrorCode.MALL_ADDRESS_NOT_FOUND.getCode(),
+                hidden.getErrorCode().getCode(), "越权统一 404，不泄露他人地址");
+        assertThrows(MallException.class,
+                () -> addressAppService.delete("u2", second.getAddressId()));
+
+        assertTrue(addressAppService.delete("u1", second.getAddressId()), "删除默认后重设默认");
+        assertEquals(first.getAddressId(), addressAppService.list("u1").get(0).getAddressId());
+        assertTrue(addressAppService.list("u1").get(0).getIsDefault());
+
+        assertFalse(addressAppService.delete("u1", first.getAddressId()),
+                "删除唯一默认地址后无默认");
+        assertTrue(addressAppService.list("u1").isEmpty());
+    }
+
+    @Test
+    @DisplayName("AT-011：下单地址快照与归属校验")
+    void 下单地址快照() {
+        MallProductView product = createProduct("手机", 100L, ProductStatus.ON_SALE);
+        String itemId = cartAppService.add("u1", MallCartItemCmd.builder()
+                .productId(product.getProductId()).quantity(2).build())
+                .getItems().get(0).getItemId();
+        MallAddressView address = addressAppService.create("u1",
+                addressCmd("13800001234", "张三", true));
+
+        MallOrderView order = orderAppService.create("u1", MallCreateOrderCmd.builder()
+                .userId("u1").itemIds(List.of(itemId)).addressId(address.getAddressId()).build());
+        assertEquals(200L, order.getTotalAmount(), "地址不影响金额计算");
+        assertEquals("张三", order.getReceiverName());
+        assertEquals("138****1234", order.getReceiverPhone());
+        assertEquals("广东省广州市天河区天河路 1 号", order.getReceiverAddress());
+        assertEquals(address.getAddressId(), order.getAddressSourceId());
+
+        addressAppService.update("u1", address.getAddressId(),
+                addressCmd("13900009999", "王五", true));
+        MallOrderView snapshot = orderAppService.get("u1", order.getOrderId());
+        assertEquals("张三", snapshot.getReceiverName(), "地址快照不随地址修改而变化");
+        assertEquals("138****1234", snapshot.getReceiverPhone());
+        assertEquals("广东省广州市天河区天河路 1 号", snapshot.getReceiverAddress());
+
+        MallAddressView other = addressAppService.create("u2",
+                addressCmd("13700007777", "赵六", true));
+        String item2 = cartAppService.add("u1", MallCartItemCmd.builder()
+                .productId(product.getProductId()).quantity(1).build())
+                .getItems().get(0).getItemId();
+        MallException cross = assertThrows(MallException.class,
+                () -> orderAppService.create("u1", MallCreateOrderCmd.builder()
+                        .userId("u1").itemIds(List.of(item2))
+                        .addressId(other.getAddressId()).build()));
+        assertEquals(MallErrorCode.MALL_ADDRESS_NOT_FOUND.getCode(),
+                cross.getErrorCode().getCode(), "他人地址不可用于下单");
+        assertEquals(1, cartAppService.get("u1").getItems().size(), "下单失败不清空购物车");
+
+        String item3 = cartAppService.get("u1").getItems().get(0).getItemId();
+        MallOrderView noAddress = orderAppService.create("u1", MallCreateOrderCmd.builder()
+                .userId("u1").itemIds(List.of(item3)).build());
+        assertNull(noAddress.getReceiverName(), "未携带地址时快照为空（兼容既有用例）");
+    }
+
+    private MallCategoryCmd categoryCmd(String code, String name, String parentId) {
+        return MallCategoryCmd.builder()
+                .categoryCode(code).name(name).parentId(parentId).sortNo(1)
+                .status("ENABLED").operator(OPERATOR).build();
+    }
+
+    private MallProductCategoryCmd productCategoryCmd(String categoryId) {
+        return MallProductCategoryCmd.builder()
+                .categoryId(categoryId).operator(OPERATOR).build();
+    }
+
+    private MallRecommendSlotCmd slotCmd(String productId, int sortNo) {
+        return MallRecommendSlotCmd.builder()
+                .productId(productId).sortNo(sortNo).status("ENABLED").operator(OPERATOR).build();
+    }
+
+    private MallAddressCmd addressCmd(String phone, String receiverName, boolean isDefault) {
+        return MallAddressCmd.builder()
+                .receiverName(receiverName).phone(phone)
+                .province("广东省").city("广州市").district("天河区")
+                .detailAddress("天河路 1 号").tag("家").isDefault(isDefault)
+                .operator("u1").build();
     }
 
     private MallProductView createProduct(String title, long price, ProductStatus status) {

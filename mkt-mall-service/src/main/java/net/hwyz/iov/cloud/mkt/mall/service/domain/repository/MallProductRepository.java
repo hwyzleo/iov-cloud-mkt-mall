@@ -5,6 +5,7 @@ import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallProduct;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallProductDetail;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallProductImage;
 import net.hwyz.iov.cloud.mkt.mall.service.domain.model.MallProductSearchCriteria;
+import net.hwyz.iov.cloud.mkt.mall.service.common.enums.MallProductSort;
 
 import java.time.Instant;
 import java.util.Collection;
@@ -50,6 +51,19 @@ public interface MallProductRepository {
      * @return 分页结果
      */
     MallPage<MallProduct> search(MallProductSearchCriteria criteria);
+
+    /**
+     * 手机端在售商品检索（物理分页）
+     *
+     * @param categoryIds 类目标识集合（null 表示不过滤；空集合返回空页）
+     * @param keyword     标题/摘要关键字（可选）
+     * @param sort        排序方式
+     * @param page        页码（从 0 开始）
+     * @param size        页大小
+     * @return 分页结果
+     */
+    MallPage<MallProduct> searchOnSale(Collection<String> categoryIds, String keyword,
+                                       MallProductSort sort, int page, int size);
 
     /**
      * 新增商品
