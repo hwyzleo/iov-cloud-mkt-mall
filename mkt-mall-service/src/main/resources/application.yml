@@ -1,0 +1,35 @@
+# MKT-MALL 商城子域配置（MKT-MALL-DSN-CR-001）
+# 本文件只承载非敏感逻辑开关与固定语义；数据源凭据经 Nacos 共享配置注入，不在此保存。
+
+# FW-WEB 时间治理：显式业务时区，禁止 systemDefault 猜测（全 UTC 栈）
+iov:
+  web:
+    jackson:
+      zone-id: ${IOV_JACKSON_ZONE_ID:UTC}
+  mysql:
+    # FW-MYSQL-DSN-CR-003：新服务显式 fail，Mapper 语句缺失在业务流量前阻断启动（早失败）
+    mapper-validation:
+      mode: fail
+
+spring:
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+mybatis-plus:
+  mapper-locations: classpath*:mappers/*.xml
+  type-aliases-package: net.hwyz.iov.cloud.mkt.mall.service.infrastructure.persistence.po
+
+mall:
+  # 图片域名白名单默认仅允许平台 EDD-OSS 的 COS 域名；部署环境可覆盖或追加。
+  allowed-image-hosts: ${MALL_ALLOWED_IMAGE_HOSTS:openiov-1471221926.cos.ap-guangzhou.myqcloud.com}
+  # H5 / NATIVE 白名单默认空 = 不允许任何外链（安全默认），由部署环境显式配置。
+  allowed-h5-origins: ${MALL_ALLOWED_H5_ORIGINS:}
+  native-route-codes: ${MALL_NATIVE_ROUTE_CODES:}
+  native-param-keys: ${MALL_NATIVE_PARAM_KEYS:}
+  html-max-input-bytes: ${MALL_HTML_MAX_INPUT_BYTES:1048576}
+  html-max-output-bytes: ${MALL_HTML_MAX_OUTPUT_BYTES:1048576}
+  page-size-default: ${MALL_PAGE_SIZE_DEFAULT:10}
+  page-size-max: ${MALL_PAGE_SIZE_MAX:50}
+  max-product-images: ${MALL_MAX_PRODUCT_IMAGES:9}
+  image-max-size-bytes: ${MALL_IMAGE_MAX_SIZE_BYTES:10485760}
